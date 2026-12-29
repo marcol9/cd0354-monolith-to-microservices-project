@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: backend-user
-          image: marcol9/udagram-api-user:latest
+          image: marcol9/udagram-api-user:2
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

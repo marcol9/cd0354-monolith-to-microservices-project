@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: reverseproxy
-          image: marcol9/reverseproxy:latest
+          image: marcol9/reverseproxy:2
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

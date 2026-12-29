@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: marcol9/udagram-frontend:latest
+          image: marcol9/udagram-frontend:2
           imagePullPolicy: Always
           ports:
             - containerPort: 80

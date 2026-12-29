@@ -110,7 +110,7 @@ The [Build and push Docker images](.github/workflows/docker-images.yml) workflow
 
 The manifests are in `udagram-deployment/`. Before applying them:
 
-1. Create an EKS cluster and node group with eksctl (for example, `eksctl create cluster --name udagram --region us-east-1 --nodes-min=2 --nodes-max=3`), configure `kubectl`, and verify `kubectl get nodes`.
+1. Create an EKS cluster and node group with eksctl (for example, `eksctl create cluster --name udagram --region us-east-1 --nodes-min=2 --nodes-max=3 --node-private-networking`), configure `kubectl`, and verify `kubectl get nodes`. Private node networking sends pod egress through the cluster's NAT gateway, so the RDS security group only needs to allow that one NAT IP.
 2. Update `env-configmap.yaml` with the private S3 bucket, its region, and the RDS endpoint. Allow PostgreSQL traffic only from the workloads and approved development connections. Set S3 CORS to allow uploads from the frontend origin; the browser reads and uploads objects using presigned URLs.
 3. Copy `env-secret.example.yaml` to `env-secret.yaml` and replace its placeholder values. This real secret file is ignored by git.
 4. Set up [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) for the feed service. Enable the `eks-pod-identity-agent` add-on and make sure it is healthy on the worker nodes. Create an IAM role that trusts `pods.eks.amazonaws.com` for `sts:AssumeRole` and `sts:TagSession`, with only `s3:GetObject` and `s3:PutObject` on the application's bucket objects. Associate the role with the `backend-feed` service account:
