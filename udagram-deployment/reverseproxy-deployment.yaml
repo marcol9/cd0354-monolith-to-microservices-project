@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: reverseproxy
-          image: YOUR_DOCKERHUB_USERNAME/reverseproxy:latest
+          image: marcol9/reverseproxy:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

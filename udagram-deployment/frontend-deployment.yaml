@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: YOUR_DOCKERHUB_USERNAME/udagram-frontend:latest
+          image: marcol9/udagram-frontend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 80

@@ -20,7 +20,7 @@ spec:
       serviceAccountName: backend-feed
       containers:
         - name: backend-feed
-          image: YOUR_DOCKERHUB_USERNAME/udagram-api-feed:latest
+          image: marcol9/udagram-api-feed:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

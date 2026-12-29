@@ -3,8 +3,8 @@ kind: ConfigMap
 metadata:
   name: env-config
 data:
-  AWS_BUCKET: "REPLACE_WITH_YOUR_S3_BUCKET"
+  AWS_BUCKET: "udagram-387546835452-us-east-1"
   AWS_REGION: "us-east-1"
   POSTGRES_DB: "postgres"
-  POSTGRES_HOST: "REPLACE_WITH_YOUR_RDS_ENDPOINT"
+  POSTGRES_HOST: "udagram-db.cvxo3rhvynxg.us-east-1.rds.amazonaws.com"
   URL: "http://frontend"

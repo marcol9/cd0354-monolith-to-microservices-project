@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: backend-user
-          image: YOUR_DOCKERHUB_USERNAME/udagram-api-user:latest
+          image: marcol9/udagram-api-user:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
