@@ -1,0 +1,21 @@
+language: minimal
+
+services:
+  - docker
+
+script:
+  - test -n "$DOCKER_USERNAME"
+  - test -n "$DOCKER_PASSWORD"
+  - docker build -t "$DOCKER_USERNAME/udagram-api-feed:$TRAVIS_BUILD_NUMBER" -t "$DOCKER_USERNAME/udagram-api-feed:latest" ./udagram-api-feed
+  - docker build -t "$DOCKER_USERNAME/udagram-api-user:$TRAVIS_BUILD_NUMBER" -t "$DOCKER_USERNAME/udagram-api-user:latest" ./udagram-api-user
+  - docker build -t "$DOCKER_USERNAME/udagram-frontend:$TRAVIS_BUILD_NUMBER" -t "$DOCKER_USERNAME/udagram-frontend:latest" ./udagram-frontend
+  - docker build -t "$DOCKER_USERNAME/reverseproxy:$TRAVIS_BUILD_NUMBER" -t "$DOCKER_USERNAME/reverseproxy:latest" ./udagram-reverseproxy
+  - echo "$DOCKER_PASSWORD" | docker login --username "$DOCKER_USERNAME" --password-stdin
+  - docker push "$DOCKER_USERNAME/udagram-api-feed:$TRAVIS_BUILD_NUMBER"
+  - docker push "$DOCKER_USERNAME/udagram-api-feed:latest"
+  - docker push "$DOCKER_USERNAME/udagram-api-user:$TRAVIS_BUILD_NUMBER"
+  - docker push "$DOCKER_USERNAME/udagram-api-user:latest"
+  - docker push "$DOCKER_USERNAME/udagram-frontend:$TRAVIS_BUILD_NUMBER"
+  - docker push "$DOCKER_USERNAME/udagram-frontend:latest"
+  - docker push "$DOCKER_USERNAME/reverseproxy:$TRAVIS_BUILD_NUMBER"
+  - docker push "$DOCKER_USERNAME/reverseproxy:latest"

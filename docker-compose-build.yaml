@@ -1,0 +1,17 @@
+services:
+  backend-feed:
+    image: ${DOCKER_USERNAME:-local}/udagram-api-feed:${IMAGE_TAG:-latest}
+    build:
+      context: ./udagram-api-feed
+  backend-user:
+    image: ${DOCKER_USERNAME:-local}/udagram-api-user:${IMAGE_TAG:-latest}
+    build:
+      context: ./udagram-api-user
+  frontend:
+    image: ${DOCKER_USERNAME:-local}/udagram-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./udagram-frontend
+  reverseproxy:
+    image: ${DOCKER_USERNAME:-local}/reverseproxy:${IMAGE_TAG:-latest}
+    build:
+      context: ./udagram-reverseproxy

@@ -1,0 +1,6 @@
+node_modules
+www
+.git
+.env
+*.log
+e2e

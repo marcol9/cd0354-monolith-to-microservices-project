@@ -1,0 +1,6 @@
+node_modules
+www
+.git
+.env
+set_env.sh
+*.log

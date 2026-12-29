@@ -1,0 +1,49 @@
+services:
+  backend-feed:
+    image: ${DOCKER_USERNAME:-local}/udagram-api-feed:${IMAGE_TAG:-latest}
+    environment:
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME:?Set POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST:?Set POSTGRES_HOST}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      AWS_BUCKET: ${AWS_BUCKET:?Set AWS_BUCKET}
+      AWS_REGION: ${AWS_REGION:?Set AWS_REGION}
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      URL: ${URL:-http://localhost:8100}
+      PORT: 8080
+      AWS_SHARED_CREDENTIALS_FILE: /root/.aws/credentials
+    volumes:
+      - type: bind
+        source: ${USERPROFILE}/.aws
+        target: /root/.aws
+        read_only: true
+
+  backend-user:
+    image: ${DOCKER_USERNAME:-local}/udagram-api-user:${IMAGE_TAG:-latest}
+    environment:
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME:?Set POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST:?Set POSTGRES_HOST}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      AWS_BUCKET: ${AWS_BUCKET:?Set AWS_BUCKET}
+      AWS_REGION: ${AWS_REGION:?Set AWS_REGION}
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      URL: ${URL:-http://localhost:8100}
+      PORT: 8080
+
+  reverseproxy:
+    image: ${DOCKER_USERNAME:-local}/reverseproxy:${IMAGE_TAG:-latest}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend-feed
+      - backend-user
+
+  frontend:
+    image: ${DOCKER_USERNAME:-local}/udagram-frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "8100:80"
+    depends_on:
+      - reverseproxy

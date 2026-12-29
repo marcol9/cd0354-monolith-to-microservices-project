@@ -14,12 +14,7 @@ The project is split into two parts:
 2. Environment variables will need to be set. These environment variables include database connection details that should not be hard-coded into the application code.
 
 #### Environment Script
-A file named `set_env.sh` has been prepared as an optional tool to help you configure these variables on your local development environment.
- 
-We do _not_ want your credentials to be stored in git. After pulling this `starter` project, run the following command to tell git to stop tracking the script in git but keep it stored locally. This way, you can use the script for your convenience and reduce risk of exposing your credentials.
-`git rm --cached set_env.sh`
-
-Afterwards, we can prevent the file from being included in your solution by adding the file to our `.gitignore` file.
+Copy `set_env.sh.example` to `set_env.sh` and edit the values for your local development environment. The real script is ignored by git so credentials are not committed.
 
 ### 1. Database
 Create a PostgreSQL database either locally or on AWS RDS. The database is used to store the application's metadata.
@@ -84,3 +79,63 @@ Launch the frontend app locally.
     ```
 4. `set_env.sh` is really for your backend application. Frontend applications have a different notion of how to store configurations. Configurations for the application endpoints can be configured inside of the `environments/environment.*ts` files.
 5. In `set_env.sh`, environment variables are set with `export $VAR=value`. Setting it this way is not permanent; every time you open a new terminal, you will have to run `set_env.sh` to reconfigure your environment variables. To verify if your environment variable is set, you can check the variable with a command like `echo $POSTGRES_USERNAME`.
+
+## Run the microservices with Docker
+
+The original `udagram-api/` remains available for running the starter as a monolith. The containerized version separates it into `udagram-api-user/` and `udagram-api-feed/`; `udagram-reverseproxy/` routes API requests to those services.
+
+1. Copy `set_env.sh.example` to `set_env.sh`, then replace its placeholders with your own database, S3, and JWT settings. Configure the AWS CLI `default` profile and make sure `~/.aws/credentials` exists. Never commit credentials.
+2. In Git Bash, load the variables and build the service images from the repository root:
+
+   ```bash
+   source set_env.sh
+   docker compose -f docker-compose-build.yaml build --parallel
+   ```
+
+3. Start the containers and open `http://localhost:8100`:
+
+   ```bash
+   docker compose up
+   ```
+
+The frontend's production build calls `/api/v0` on its own origin; its nginx server proxies that path through the reverse proxy. The reverse proxy is also available directly at `http://localhost:8080`. The feed container reads the AWS credentials from the host's `.aws` folder, mounted read-only.
+
+## DockerHub and Travis CI
+
+Create DockerHub repositories named `udagram-api-feed`, `udagram-api-user`, `udagram-frontend`, and `reverseproxy`. Enable your fork in Travis CI and add `DOCKER_USERNAME` and `DOCKER_PASSWORD` (a DockerHub access token with push permission) as protected environment variables. Travis builds and pushes all four images remotely, so Docker Desktop is not required for this step. Record the successful build number to use as the image tag in EKS.
+
+## Deploy to EKS
+
+The manifests are in `udagram-deployment/`. Before applying them:
+
+1. Create an EKS cluster and node group with eksctl (for example, `eksctl create cluster --name udagram --region us-east-1 --nodes-min=2 --nodes-max=3`), configure `kubectl`, and verify `kubectl get nodes`.
+2. Update `env-configmap.yaml` with the private S3 bucket, its region, and the RDS endpoint. Allow PostgreSQL traffic only from the workloads and approved development connections. Set S3 CORS to allow uploads from the frontend origin; the browser reads and uploads objects using presigned URLs.
+3. Copy `env-secret.example.yaml` to `env-secret.yaml` and replace its placeholder values. This real secret file is ignored by git.
+4. Set up [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) for the feed service. Enable the `eks-pod-identity-agent` add-on and make sure it is healthy on the worker nodes. Create an IAM role that trusts `pods.eks.amazonaws.com` for `sts:AssumeRole` and `sts:TagSession`, with only `s3:GetObject` and `s3:PutObject` on the application's bucket objects. Associate the role with the `backend-feed` service account:
+
+   ```powershell
+   aws eks create-pod-identity-association --region '<region>' --cluster-name '<cluster-name>' --namespace default --service-account backend-feed --role-arn '<role-arn>'
+   ```
+
+   Use the same namespace in the association and deployment. The feed service uses the SDK's default credential chain in EKS; do not set `AWS_PROFILE` or mount local credentials there. For an existing installation, remove `AWS_PROFILE` from the live ConfigMap before rolling out and remove the old credentials Secret after verification.
+
+5. In all four deployment manifests, replace `YOUR_DOCKERHUB_USERNAME` and replace `latest` with the same successful Travis build number.
+6. With `kubectl` pointed at the intended cluster and namespace, apply the config and services:
+
+   ```powershell
+   kubectl apply -f .\udagram-deployment\env-configmap.yaml
+   kubectl apply -f .\udagram-deployment\env-secret.yaml
+   kubectl apply -f .\udagram-deployment\backend-feed-deployment.yaml
+   kubectl apply -f .\udagram-deployment\backend-feed-service.yaml
+   kubectl apply -f .\udagram-deployment\backend-user-deployment.yaml
+   kubectl apply -f .\udagram-deployment\backend-user-service.yaml
+   kubectl apply -f .\udagram-deployment\reverseproxy-deployment.yaml
+   kubectl apply -f .\udagram-deployment\reverseproxy-service.yaml
+   kubectl apply -f .\udagram-deployment\frontend-deployment.yaml
+   kubectl apply -f .\udagram-deployment\frontend-service.yaml
+   kubectl apply -f .\udagram-deployment\backend-user-hpa.yaml
+   ```
+
+The frontend and reverse proxy Services each request a public load balancer. The frontend nginx proxies API calls to the in-cluster reverse proxy, so the browser uses the frontend's origin and no post-deployment frontend rebuild is needed. The backend HPA requires a working Kubernetes metrics API. Confirm with `kubectl top nodes`; install/enable metrics-server if metrics are unavailable.
+
+Verify with `kubectl get pods`, `kubectl describe services`, `kubectl describe hpa`, and `kubectl logs <pod-name>`. Store screenshots in `screenshots/`. Delete the EKS cluster, load balancers, RDS instance, and S3 bucket when finished to avoid ongoing charges.
