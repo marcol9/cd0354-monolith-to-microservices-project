@@ -100,9 +100,11 @@ The original `udagram-api/` remains available for running the starter as a monol
 
 The frontend's production build calls `/api/v0` on its own origin; its nginx server proxies that path through the reverse proxy. The reverse proxy is also available directly at `http://localhost:8080`. The feed container reads the AWS credentials from the host's `.aws` folder, mounted read-only.
 
-## DockerHub and Travis CI
+## DockerHub and GitHub Actions
 
-Create DockerHub repositories named `udagram-api-feed`, `udagram-api-user`, `udagram-frontend`, and `reverseproxy`. Enable your fork in Travis CI and add `DOCKER_USERNAME` and `DOCKER_PASSWORD` (a DockerHub access token with push permission) as protected environment variables. Travis builds and pushes all four images remotely, so Docker Desktop is not required for this step. Record the successful build number to use as the image tag in EKS.
+Create DockerHub repositories named `udagram-api-feed`, `udagram-api-user`, `udagram-frontend`, and `reverseproxy`. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the repository secrets `DOCKER_USERNAME` and `DOCKER_PASSWORD` (a DockerHub access token with Read & Write permission).
+
+The [Build and push Docker images](.github/workflows/docker-images.yml) workflow runs on pushes to `main` or `udagram-microservices`, or manually from the **Actions** tab. It builds all four images on GitHub's runners, so Docker Desktop is not required, and pushes each with the workflow run number and `latest`. Record the successful run number to use as the image tag in EKS. The equivalent Travis CI configuration remains in `.travis.yml`.
 
 ## Deploy to EKS
 
@@ -119,7 +121,7 @@ The manifests are in `udagram-deployment/`. Before applying them:
 
    Use the same namespace in the association and deployment. The feed service uses the SDK's default credential chain in EKS; do not set `AWS_PROFILE` or mount local credentials there. For an existing installation, remove `AWS_PROFILE` from the live ConfigMap before rolling out and remove the old credentials Secret after verification.
 
-5. In all four deployment manifests, replace `YOUR_DOCKERHUB_USERNAME` and replace `latest` with the same successful Travis build number.
+5. In all four deployment manifests, replace `YOUR_DOCKERHUB_USERNAME` and replace `latest` with the same successful GitHub Actions run number.
 6. With `kubectl` pointed at the intended cluster and namespace, apply the config and services:
 
    ```powershell

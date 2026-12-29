@@ -1,0 +1,54 @@
+name: Build and push Docker images
+
+on:
+  push:
+    branches:
+      - main
+      - udagram-microservices
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+      IMAGE_TAG: ${{ github.run_number }}
+    steps:
+      - name: Check Docker Hub secrets
+        run: |
+          if [ -z "$DOCKER_USERNAME" ] || [ -z "$DOCKER_PASSWORD" ]; then
+            echo "::error::Set the DOCKER_USERNAME and DOCKER_PASSWORD repository secrets."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - name: Build images
+        run: |
+          docker build -t "$DOCKER_USERNAME/udagram-api-feed:$IMAGE_TAG" -t "$DOCKER_USERNAME/udagram-api-feed:latest" ./udagram-api-feed
+          docker build -t "$DOCKER_USERNAME/udagram-api-user:$IMAGE_TAG" -t "$DOCKER_USERNAME/udagram-api-user:latest" ./udagram-api-user
+          docker build -t "$DOCKER_USERNAME/udagram-frontend:$IMAGE_TAG" -t "$DOCKER_USERNAME/udagram-frontend:latest" ./udagram-frontend
+          docker build -t "$DOCKER_USERNAME/reverseproxy:$IMAGE_TAG" -t "$DOCKER_USERNAME/reverseproxy:latest" ./udagram-reverseproxy
+
+      - name: Log in to Docker Hub
+        run: echo "$DOCKER_PASSWORD" | docker login --username "$DOCKER_USERNAME" --password-stdin
+
+      - name: Push images
+        run: |
+          for image in udagram-api-feed udagram-api-user udagram-frontend reverseproxy; do
+            docker push "$DOCKER_USERNAME/$image:$IMAGE_TAG"
+            docker push "$DOCKER_USERNAME/$image:latest"
+          done
+          echo "Pushed image tag: $IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log out of Docker Hub
+        if: always()
+        run: docker logout
